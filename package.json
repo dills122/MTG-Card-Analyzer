@@ -147,7 +147,7 @@
         "c8": "^12.0.0",
         "chai": "^6.3.0",
         "eslint": "^10.14.0",
-        "eslint-config-prettier": "^10.1.8",
+        "eslint-config-prettier": "^10.1.9",
         "globals": "^17.14.0",
         "lefthook": "^2.2.2",
         "lint-staged": "^17.6.1",
