@@ -78,8 +78,8 @@ importers:
         specifier: ^2.2.4
         version: 2.2.4
       lint-staged:
-        specifier: ^17.6.1
-        version: 17.6.1
+        specifier: ^17.7.0
+        version: 17.7.0
       mocha:
         specifier: ^12.0.3
         version: 12.0.3
@@ -2068,8 +2068,8 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  lint-staged@17.6.1:
-    resolution: {integrity: sha512-3MXgVN7BERDR/6CXZs2fDHGc+r0+hlvGAa9wqMlVbIS6RVRuaPOnb5SnN6wMXulwfEy9DXVkMVUN/8cUlpPDnw==}
+  lint-staged@17.7.0:
+    resolution: {integrity: sha512-Sd6NxkMgy7tSRicpCTSUWxnE6gIdAdaZvHGqo/AVlhkosx5YbN+TGAY5Vz8qMn/4KKTceXRQidrkYd6paMybRw==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -2532,12 +2532,12 @@ packages:
   tinycolor2@1.6.0:
     resolution: {integrity: sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==}
 
-  tinyexec@1.3.1:
-    resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
-    engines: {node: '>=18'}
-
   tinyexec@1.5.1:
     resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
+    engines: {node: '>=18'}
+
+  tinyexec@1.6.0:
+    resolution: {integrity: sha512-0NVlXz0MHQ2c6UkCEgasj3w0M8hMj3KBF1Gy35yH0yJtOowfcoRj3pei9jZYJz5a4Z4MMLL/S7/5d2Tg0fX4Cw==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
@@ -4750,11 +4750,11 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  lint-staged@17.6.1:
+  lint-staged@17.7.0:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
-      tinyexec: 1.3.1
+      tinyexec: 1.6.0
     optionalDependencies:
       yaml: 2.9.1
 
@@ -5276,9 +5276,9 @@ snapshots:
 
   tinycolor2@1.6.0: {}
 
-  tinyexec@1.3.1: {}
-
   tinyexec@1.5.1: {}
+
+  tinyexec@1.6.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
