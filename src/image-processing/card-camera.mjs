@@ -56,9 +56,7 @@ const plausible = (q, width, height) => {
 const gray = (data, offset) =>
     (data[offset] * 77 + data[offset + 1] * 150 + data[offset + 2] * 29) >> 8;
 
-// Find connected dark regions on a bounded preview. Only row extremes can
-// contribute to the hull. Include narrow borders even on light card faces.
-function* silhouettes({ data, width, height }) {
+const samplePreview = ({ data, width, height }) => {
     const step = Math.ceil(Math.max(width, height) / 540);
     const w = Math.floor(width / step);
     const h = Math.floor(height / step);
@@ -75,6 +73,14 @@ function* silhouettes({ data, width, height }) {
         }
     }
     const threshold = 0.8 * border.sort((a, b) => a - b)[Math.floor(border.length / 2)];
+    return { mask, threshold, step, w, h };
+};
+
+// Find connected dark regions on a bounded preview. Only row extremes can
+// contribute to the hull. Include narrow borders even on light card faces.
+function* silhouettes(image) {
+    const { width, height } = image;
+    const { mask, threshold, step, w, h } = samplePreview(image);
     const queue = new Int32Array(mask.length);
     for (let i = 0; i < mask.length; i += 1) {
         if (mask[i] >= threshold) continue;
