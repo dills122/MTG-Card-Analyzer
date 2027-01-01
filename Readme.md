@@ -60,6 +60,19 @@ Contributors working from a source checkout should use the
 
 ## Common workflows
 
+### Check a known card against local printings
+
+Use `scan-known` when you already know the name. It skips OCR, Scryfall and storage, so you can
+try the two Unsummon printings in a source checkout without seeding the name index.
+
+```bash
+node index.mjs scan-known test-images/Unsummon.jpg --name "Unsummon" --gallery known-prints.example.json --cropped
+```
+
+For a photo on a light table, omit `--cropped` and include all four edges. The experimental
+scanner checks only the supplied gallery. See [known-card scanning](docs/cli-reference.md#check-a-known-card)
+for gallery setup, retakes and JSON output.
+
 ### Identify a card without changing your collection
 
 ```bash

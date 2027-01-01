@@ -8,6 +8,7 @@
         "src/config/schema.mjs",
         "src/config/value-parsers.mjs",
         "src/fuzzy-matching/match-policy.mjs",
-        "src/matcher/print-candidate.mjs"
+        "src/matcher/print-candidate.mjs",
+        "src/matcher/printing-result.mjs"
     ]
 }

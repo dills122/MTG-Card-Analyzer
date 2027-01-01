@@ -54,6 +54,8 @@ try {
         "docs/image-fingerprint-benchmark.md",
         "eng.traineddata",
         "index.mjs",
+        "src/processor/scan-known.mjs",
+        "src/image-processing/NOTICE",
         "mtg.config.example.json",
         "package.json",
         "secure.config.template.cjs"
@@ -108,6 +110,23 @@ try {
     assert.match(helpResult.stdout, /Usage: mtg-card-analyzer/);
     assert.match(helpResult.stdout, /names/);
     assert.match(helpResult.stdout, /scan/);
+    const known = run(
+        cliPath,
+        [
+            "scan-known",
+            path.join(repoRoot, "test-images/Unsummon.jpg"),
+            "--cropped",
+            "--name",
+            "Unsummon",
+            "--gallery",
+            path.join(repoRoot, "known-prints.example.json"),
+            "--json"
+        ],
+        { cwd: installDirectory }
+    );
+    const report = JSON.parse(known.stdout);
+    assert.equal(report.status, "identified");
+    assert.equal(report.printing.set, "E02");
 
     console.log(
         `Package smoke passed: ${metadata.filename}, ${metadata.entryCount} files, ${metadata.size} bytes packed, ${metadata.unpackedSize} bytes unpacked.`

@@ -22,7 +22,16 @@ const { Processor } = processorModule;
 const APP_VERSION = JSON.parse(
     readFileSync(new URL("./package.json", import.meta.url), "utf8")
 ).version;
-const KNOWN_COMMANDS = ["scan", "names", "log", "migrate", "collection", "diagnostics", "config"];
+const KNOWN_COMMANDS = [
+    "scan",
+    "scan-known",
+    "names",
+    "log",
+    "migrate",
+    "collection",
+    "diagnostics",
+    "config"
+];
 const HELP_TOKENS = ["--help", "-h", "help"];
 
 function buildCli(argv) {
@@ -82,6 +91,20 @@ function buildCli(argv) {
             parsed.filePath = filePath;
             parsed.flags = options || {};
             parsed.flags._localCacheExplicit = command.getOptionValueSource("localCache") === "cli";
+        });
+
+    program
+        .command("scan-known")
+        .description("Check one known card against a local gallery of printings, offline")
+        .argument("<filePath>")
+        .requiredOption("--name <name>", "Exact card name")
+        .requiredOption("--gallery <file>", "Local print gallery JSON")
+        .option("--cropped", "Input already shows the complete, upright card edge to edge")
+        .option("--json", "Print a JSON report")
+        .action((filePath, options) => {
+            parsed.command = "scan-known";
+            parsed.filePath = filePath;
+            parsed.flags = options;
         });
 
     program
@@ -231,6 +254,7 @@ function buildCli(argv) {
         `
 Examples:
   $ mtg-card-analyzer names seed
+  $ mtg-card-analyzer scan-known ./photo.jpg --name "Unsummon" --gallery ./gallery.json
   $ mtg-card-analyzer scan ./img-path --query
   $ mtg-card-analyzer scan ./img-path --no-query
   $ mtg-card-analyzer scan ./img-path --no-pretty
@@ -262,6 +286,7 @@ Examples:
         // CommanderError/stack on top.
         if (err.code && err.code.startsWith("commander.")) {
             parsed.helpRequested = true;
+            if (argv[0] === "scan-known" && err.exitCode) parsed.exitCode = err.exitCode;
         } else {
             throw err;
         }
@@ -513,6 +538,28 @@ export async function run(options = {}) {
 
     if (cli.helpRequested) {
         // commander already printed the relevant help/usage/error text itself.
+        if (cli.exitCode) exit(cli.exitCode);
+        return;
+    }
+
+    if (cli.command === "scan-known") {
+        const { scanKnown } = await import("./src/processor/scan-known.mjs");
+        const { formatKnownScan } = await import("./src/console/known-scan.mjs");
+        // Let stdout drain even when a large JSON report is piped to another command.
+        const finish =
+            options.exit ??
+            ((code) => {
+                process.exitCode = code;
+            });
+        try {
+            const report = await scanKnown(cli.filePath, flags);
+            logger.log(flags.json ? JSON.stringify(report) : formatKnownScan(report));
+        } catch (err) {
+            logger.log(err.message);
+            finish(1);
+            return;
+        }
+        finish(0);
         return;
     }
 

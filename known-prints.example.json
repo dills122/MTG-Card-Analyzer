@@ -1,0 +1,19 @@
+{
+    "version": 1,
+    "catalog": [
+        {
+            "name": "Unsummon",
+            "set": "E02",
+            "collectorNumber": "13",
+            "frame": "2015",
+            "referenceImage": "test-images/Unsummon.jpg"
+        },
+        {
+            "name": "Unsummon",
+            "set": "M12",
+            "collectorNumber": "79",
+            "frame": "2003",
+            "referenceImage": "test-images/regression/scryfall/m12-79-unsummon-88439b79.jpg"
+        }
+    ]
+}
