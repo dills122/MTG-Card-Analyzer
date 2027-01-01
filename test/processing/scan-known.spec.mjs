@@ -60,6 +60,50 @@ describe("Known-card scanner", function () {
         );
     }
 
+    it("rejects the original when a visible List mark has no enabled reprint", async () => {
+        const name = "Pouncing Shoreshark";
+        const file = join(dir, "list.jpg");
+        const gallery = join(dir, "gallery.json");
+        await copyFile(
+            "test-images/regression/scryfall/plst-iko-285-pouncing-shoreshark-876b7a46.jpg",
+            file
+        );
+        // Simulate the original by covering only the stamp on the 488 × 680 scan.
+        const image = await Jimp.read(file);
+        image.composite(new Jimp({ width: 16, height: 24, color: 0x101010ff }), 14, 635);
+        await image.write(join(dir, "original.png"));
+        const original = {
+            name,
+            set: "IKO",
+            collectorNumber: "285",
+            frame: "2015",
+            referenceImage: "original.png"
+        };
+        const reprint = {
+            name,
+            set: "PLST",
+            collectorNumber: "IKO-285",
+            frame: "2015",
+            referenceImage: "list.jpg"
+        };
+        const scan = async (enabled) => {
+            await writeFile(
+                gallery,
+                JSON.stringify({ version: 1, catalog: [original, { ...reprint, enabled }] })
+            );
+            return scanKnown(file, { name, gallery, cropped: true });
+        };
+        const missing = await scan(false);
+        assert.equal(missing.status, "no-match");
+        assert.isNull(missing.printing);
+        assert.lengthOf(missing.candidates, 1);
+        assert.include(missing.candidates[0], { stage: "mark", status: "no-match" });
+        assert.containsAllKeys(missing.candidates[0].scores, ["symbol", "collector", "year"]);
+        const complete = await scan(true);
+        assert.equal(complete.status, "identified");
+        assert.include(complete.printing, { set: "PLST", collectorNumber: "IKO-285" });
+    });
+
     it("finds and rectifies one card on a light table", async () => {
         const file = join(dir, "table.png");
         const photo = new Jimp({ width: 900, height: 1120, color: 0xf0efedff });

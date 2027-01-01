@@ -68,11 +68,20 @@ reprints together. Use relative paths inside the gallery directory. Remote image
 traversal are rejected. The gallery is capped at 1 MiB and 64 enabled printings per name.
 Set `enabled` to `false` to omit an entry. A broken reference for the selected name fails the run.
 
-The scanner checks alignment with the public Crop-Local preview, then compares strokes in the
-set symbol, collector line and year. It smooths both images for this detail check only. For a
-known modern original/List pair it also checks the reprint mark. A match can only identify a
-printing within the supplied gallery. Missing editions, languages and finishes can be visually
-indistinguishable. This command cannot authenticate cards or determine foil treatment.
+The scanner checks alignment with the public Crop-Local preview, then
+compares strokes in the set symbol, collector line and year. It smooths
+both images only for this detail check.
+
+A detected List mark rules out an otherwise matching non-`PLST` printing,
+even if the reprint is missing or disabled. The scanner reports `no-match`
+at the `mark` stage for that candidate. A mark alone cannot identify a
+reprint. On the `2015` layout, an unreadable mark region leaves a List
+candidate and its paired original unresolved. An unpaired original can
+still match if the scanner cannot read the mark.
+
+A match can only identify a printing within the supplied gallery. Missing
+editions, languages and finishes can be visually indistinguishable. This
+command cannot authenticate cards or determine foil treatment.
 
 Use `--json` for a report with `status`, `printing` and `candidates`. Only `identified` returns a
 non-null printing. `ambiguous` means multiple matches, `insufficient-evidence` means there is

@@ -37,7 +37,7 @@ describe("Known-card printing decisions", () => {
         assert.equal(winner.printing, second.printing);
         assert.include(formatKnownScan(winner), "PLST #E02-13");
     });
-    it("uses the mark only for The List and its known original", function () {
+    it("requires a readable mark region for modern List entries and paired originals", function () {
         assert.isNull(expectedMark(original, [original]));
         assert.isNull(expectedMark({ ...original, frame: "2003" }, [reprint]));
         assert.isNull(
@@ -53,15 +53,25 @@ describe("Known-card printing decisions", () => {
         const pixels = await readReference("test-images/Unsummon.jpg");
         const query = prepareQuery(pixels);
         assert.equal(query.mark, "absent");
-        const compare = (row, mark) =>
-            comparePrint(query, { ...query, mark }, row, expectedMark(row, [original, reprint]));
+        const compare = (row, mark, gallery = [original, reprint]) =>
+            comparePrint(query, { ...query, mark }, row, expectedMark(row, gallery));
         assert.equal(compare(original, "absent").status, "match");
         assert.include(compare(reprint, "absent"), { stage: "mark", status: "no-match" });
         assert.include(compare(original, "unknown"), {
             stage: "mark",
             status: "insufficient-evidence"
         });
+        assert.include(compare(reprint, "unknown"), {
+            stage: "mark",
+            status: "insufficient-evidence"
+        });
         assert.equal(compare(reprint, "present").status, "match");
+        assert.include(compare(original, "present", [original]), {
+            stage: "mark",
+            status: "no-match"
+        });
+        assert.equal(compare(original, "unknown", [original]).status, "match");
+        assert.equal(compare(original, "absent", [original]).status, "match");
     });
     it("recognizes a light crown and taper on a dark border", () => {
         const width = 488,
