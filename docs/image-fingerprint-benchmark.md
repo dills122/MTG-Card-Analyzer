@@ -95,3 +95,93 @@ perspective distortion. The package's own MTG calibration likewise warns that un
 frames are not reliable standalone PDQ inputs. Keep the application's crop and normalization path,
 and repeat this benchmark after adding real captures or additional names with multiple reviewed
 print references. Do not weaken regression expectations to accommodate a hash-mode change.
+
+## Sol Ring camera diagnostic
+
+The separate `scan-known` replay uses Crop-Local and printing details.
+On the scanner from PR #269, 168 of 307 frames had a verified match.
+The scanner returned 46 correct answers and no wrong ones. On the other
+**122 frames**, it withheld the right match because one to ten competing
+printings remained unresolved. These frames cover 14 printings.
+
+### What blocked the decision
+
+All 583 rivals passed alignment. Each had a measurable set symbol and
+collector line. A score below 0.45 rejects a printing. A match requires
+each measured region to reach 0.70 and the mean to pass a separate check.
+
+| Regions below 0.70             | Rivals |
+| ------------------------------ | -----: |
+| Both symbol and collector line |    420 |
+| Symbol only                    |     96 |
+| Collector line only            |     67 |
+
+The year reached 0.70 on 558 rivals. On C19 frame 0722 the correct symbol
+scored 0.954 against 0.684 for PLST C18-222. The collector scores were
+closer (0.887 vs 0.839) and the rival scored higher on the year (0.903 vs
+0.862). CMR blocked 91 frames, including every CLB and ZNC frame in this
+group.
+
+Of the 139 frames without a verified match, six lacked a complete boundary.
+The correct reference failed alignment on 129. Three failed print
+verification and one had insufficient print evidence.
+
+### Experimental decisions
+
+Keep the match requirements and test whether a single verified candidate
+leads every unresolved rival on both the symbol and collector line by the
+gap shown below. A missing identifier, unresolved alignment or unresolved
+mark still blocks a decision. The last row also rejects a non-PLST answer
+when a List mark is visible.
+
+All rules gave zero wrong answers with the complete gallery. The final
+column counts wrong answers after removing the correct reference on each
+of the 301 frames with a usable boundary.
+
+| Rule             | Correct / 307 | Recovered / 122 | Wrong / 301 |
+| ---------------- | ------------: | --------------: | ----------: |
+| Baseline         |            46 |               0 |           0 |
+| 0.05             |           167 |             121 |           4 |
+| 0.10             |           161 |             115 |           4 |
+| 0.15             |           143 |              97 |           3 |
+| 0.10 + mark veto |           161 |             115 |           0 |
+
+Removing PLST C21-263 removed the blank-border requirement on C21.
+On marked frames 0180, 0241, 0723 and 1143, rivals in the 20-print
+gallery kept the baseline scanner from answering. With C21 alone it
+misidentified all four. Testing each wrong reference alone gave four
+errors in 6,020 trials and zero with the veto. Recompute mark requirements
+for each gallery. Dropping a row from the results hides this failure.
+
+A separate check used 24 original/List pairs from the image-fingerprint
+`benchmarks/crop-local/mark-pairs.json.gz` manifest. We used each normal
+scan as a cropped query against its same-name pair, then against the
+opposite printing alone. Seven scans triggered the glare check. All 41
+scored inputs matched the right member of their pair. With only the
+original available, all 20 scored List scans produced wrong answers.
+The visible-mark veto prevented all 20 errors.
+
+These catalog scans test gallery behavior. The video frames repeat 21
+physical cards with the same artwork. Test the veto alone on fresh
+captures with obscured marks, bright borders and incomplete galleries.
+Validate margins on held-out names and videos before changing thresholds.
+
+### Reproduce the camera replay
+
+Use a local `mtg-camera-v1` directory with a version 1 `known-prints.json`
+gallery pointing to 21 normal `<Scryfall UUID>.jpg` references. Place the
+[Sol Ring dataset](https://huggingface.co/datasets/HanClinto/solring-eval)
+by HanClinto Games (CC BY-SA 4.0, revision
+`11f4c7ba2201dfc67df88093ed49ca8013f23b14`)
+under `solring-eval` with its `data/frames` folder. UUID prefixes label
+the frames for evaluation. The scanner detects its own corners and sees
+the full gallery before any references are withheld.
+
+```sh
+mkdir -p artifacts/regression
+node scripts/diagnose-sol-ring.mjs /path/to/mtg-camera-v1 \
+  > artifacts/regression/sol-ring-controls.json
+```
+
+The report includes candidate scores, decisions with the true reference
+withheld and wrong single-reference matches. Keep it and the images local.
