@@ -183,5 +183,10 @@ node scripts/diagnose-sol-ring.mjs /path/to/mtg-camera-v1 \
   > artifacts/regression/sol-ring-controls.json
 ```
 
+The script runs the scanner in your checkout. For the original results
+above, use the diagnostic from PR #270. The scanner now rejects a visible
+List mark on a non-PLST match even when its reprint is missing. The score
+gaps remain experimental.
+
 The report includes candidate scores, decisions with the true reference
 withheld and wrong single-reference matches. Keep it and the images local.

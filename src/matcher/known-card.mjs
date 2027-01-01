@@ -64,7 +64,10 @@ export function comparePrint(reference, query, row, mark) {
         result.local.transform,
         frame
     );
-    if (status === "match" && mark && mark !== query.mark) {
+    // A visible List stamp contradicts an original even if its reprint is
+    // missing. Only a required mark check can block an unreadable region.
+    const visibleConflict = query.mark === "present" && printing.set !== "PLST";
+    if (status === "match" && (visibleConflict || (mark && mark !== query.mark))) {
         return {
             printing,
             stage: "mark",
