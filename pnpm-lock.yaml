@@ -29,7 +29,7 @@ importers:
         specifier: 1.0.7
         version: 1.0.7
       image-fingerprint:
-        specifier: ^0.1.1
+        specifier: 0.1.1
         version: 0.1.1(@types/node@26.6.5)
       jimp:
         specifier: 1.6.1

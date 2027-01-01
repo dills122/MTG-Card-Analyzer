@@ -6,19 +6,81 @@ same commands with `node index.mjs`; for example, `node index.mjs --help`.
 
 ## Commands at a glance
 
-| Command             | Purpose                                                   |
-| ------------------- | --------------------------------------------------------- |
-| `scan <filePath>`   | Identify a card image and optionally persist the result   |
-| `names seed`        | Seed the required local card-name index from Scryfall     |
-| `log dump`          | Print recent local operations-log entries                 |
-| `log stats`         | Summarize the local operations log                        |
-| `collection update` | Set an existing collection entry's quantity               |
-| `collection remove` | Permanently delete a collection entry                     |
-| `migrate`           | Copy local NeDB collection data to the legacy RDS backend |
-| `diagnostics`       | Print an environment and recent-activity support bundle   |
-| `config list`       | Show all resolved settings and their sources              |
-| `config get`        | Print one resolved setting                                |
-| `config set`        | Validate and persist one setting                          |
+| Command                 | Purpose                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| `scan <filePath>`       | Identify a card image and optionally persist the result   |
+| `scan-known <filePath>` | Check a named card against local reference images         |
+| `names seed`            | Seed the required local card-name index from Scryfall     |
+| `log dump`              | Print recent local operations-log entries                 |
+| `log stats`             | Summarize the local operations log                        |
+| `collection update`     | Set an existing collection entry's quantity               |
+| `collection remove`     | Permanently delete a collection entry                     |
+| `migrate`               | Copy local NeDB collection data to the legacy RDS backend |
+| `diagnostics`           | Print an environment and recent-activity support bundle   |
+| `config list`           | Show all resolved settings and their sources              |
+| `config get`            | Print one resolved setting                                |
+| `config set`            | Validate and persist one setting                          |
+
+## Check a known card
+
+```bash
+mtg-card-analyzer scan-known ./photo.jpg --name "Unsummon" --gallery ./gallery.json
+mtg-card-analyzer scan-known ./scan.png --name "Unsummon" --gallery ./gallery.json --cropped --json
+```
+
+This experimental command runs offline. It bypasses OCR, name seeding, Scryfall, caches,
+operations logs and collection writes. It uses the same image limits as `scan`. Photograph
+one upright, dark-bordered card against a light surface, showing all four corners. Colored
+sleeve detection is a fallback. For a scan already cropped to the complete card, pass
+`--cropped`. Reference images must also show the complete upright card edge to edge.
+Use crops of at least 180 × 250 pixels, close to the usual 488 × 680 aspect ratio.
+
+Create a UTF-8 gallery alongside your local reference images. This example compares
+two printings that share an illustration.
+
+```json
+{
+    "version": 1,
+    "catalog": [
+        {
+            "name": "Unsummon",
+            "set": "E02",
+            "collectorNumber": "13",
+            "frame": "2015",
+            "referenceImage": "e02.jpg"
+        },
+        {
+            "name": "Unsummon",
+            "set": "M12",
+            "collectorNumber": "79",
+            "frame": "2003",
+            "referenceImage": "m12.jpg"
+        }
+    ]
+}
+```
+
+Match the name exactly apart from case and surrounding whitespace. Use unique combinations of
+set, collector number and language (default `en`). The frame string selects a layout (`1997`,
+`2003` or `2015`), which can differ from the release year. For The List use `PLST` and the
+original printing code as the number, such as `C21-263`. Include competing originals and
+reprints together. Use relative paths inside the gallery directory. Remote images and parent
+traversal are rejected. The gallery is capped at 1 MiB and 64 enabled printings per name.
+Set `enabled` to `false` to omit an entry. A broken reference for the selected name fails the run.
+
+The scanner checks alignment with the public Crop-Local preview, then compares strokes in the
+set symbol, collector line and year. It smooths both images for this detail check only. For a
+known modern original/List pair it also checks the reprint mark. A match can only identify a
+printing within the supplied gallery. Missing editions, languages and finishes can be visually
+indistinguishable. This command cannot authenticate cards or determine foil treatment.
+
+Use `--json` for a report with `status`, `printing` and `candidates`. Only `identified` returns a
+non-null printing. `ambiguous` means multiple matches, `insufficient-evidence` means there is
+unresolved evidence and `no-match` means every reference was rejected. `retake` includes a
+`reason` for a capture issue, such as possible glare or an incomplete outline. Each evaluated
+candidate reports its final stage and status, with stroke scores when measured. Scores are
+correlations. Completed comparisons and retake requests exit 0. Invalid arguments, missing
+names and unreadable inputs exit nonzero.
 
 ## Scan a card
 
