@@ -20,19 +20,27 @@ const label = (p) => [p.set, p.collectorNumber, p.language].join("/");
 
 // Diagnostic only. Require the same verified winner to lead EVERY unresolved
 // rival on BOTH identifying regions. Copyright agreement cannot break a tie.
-export function probe(candidates, gap) {
-    const baseline = decidePrinting(candidates);
-    if (baseline.status !== "insufficient-evidence") return baseline.printing;
+export function minimumLead(candidates) {
+    if (decidePrinting(candidates).status !== "insufficient-evidence") return null;
     const winner = candidates.find(matched);
     if (!winner) return null;
-    const trails = (rival) =>
-        rival.stage === "printing" &&
-        details.every((key) => {
+    let lead = Infinity;
+    for (const rival of candidates.filter(uncertain)) {
+        if (rival.stage !== "printing") return null;
+        for (const key of details) {
             const a = winner.scores?.[key];
             const b = rival.scores?.[key];
-            return Number.isFinite(a) && Number.isFinite(b) && a - b >= gap;
-        });
-    return candidates.filter(uncertain).every(trails) ? winner.printing : null;
+            if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+            lead = Math.min(lead, a - b);
+        }
+    }
+    return lead;
+}
+
+export function probe(candidates, gap) {
+    const lead = minimumLead(candidates);
+    if (lead === null) return decidePrinting(candidates).printing;
+    return lead >= gap ? candidates.find(matched).printing : null;
 }
 
 function blockerReason(candidate) {
@@ -68,9 +76,9 @@ export function rescore(prints, candidates, indices, compare) {
     });
 }
 
-async function replay(file, pathToFrame, prints, refs, index) {
+export async function replay(file, pathToFrame, prints, refs, index, cropped = false) {
     const expected = label(prints[index].printing);
-    const capture = await prepareCapture(pathToFrame, false);
+    const capture = await prepareCapture(pathToFrame, cropped);
     if (capture.reason) return { file, expected, retake: capture.reason };
     const query = prepareQuery(capture.pixels);
     const compare = (i, mark) => comparePrint(refs[i], query, prints[i], mark);

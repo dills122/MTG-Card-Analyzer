@@ -190,3 +190,95 @@ gaps remain experimental.
 
 The report includes candidate scores, decisions with the true reference
 withheld and wrong single-reference matches. Keep it and the images local.
+
+## Two-region margin on other camera captures
+
+Keep the proposed 0.10 lead experimental. None of the 36 photos produced
+one verified printing with a measurable unresolved rival. The 0.05, 0.10
+and 0.15 rules all gave the same decisions as the scanner after PR #271.
+This run cannot tell us whether the Sol Ring gains generalize.
+
+| Panel          | Photos | Scored | Correct | Ambiguous | Wrong, reduced |
+| -------------- | -----: | -----: | ------: | --------: | -------------: |
+| English        |     36 |     20 |      12 |         0 |           0/13 |
+| Manual corners |     23 |     21 |       6 |         0 |           0/16 |
+| Mixed          |     30 |     16 |       7 |         5 |           5/16 |
+
+All complete galleries gave zero wrong identifications. The last column
+removes the correct printing and counts only scored photos with at least
+one remaining alternative. The last two rows reuse the first row's photos.
+
+- **English.** Each of 26 names has one photographed edition. Some have
+  repeated views. There are 96 English references. Twenty photos have a
+  same-art alternative. The scanner missed 16 boundaries and rejected
+  eight correct references at alignment. Of 43 wrong references tested
+  alone, 38 failed alignment, four failed the mark check and one failed
+  print verification. None produced a wrong answer.
+- **Manual corners.** Rectifying 15 boundary failures to 488 × 680 by
+  hand recovered six. Two triggered the glare check and seven failed
+  alignment. One more photo had a clipped corner and was excluded. All
+  eight original alignment failures persisted with manual corners.
+- **Mixed.** Add one German edition per available name with
+  the same set, number and art. Exclude three names with placeholder
+  images. Feign Death, Hoarding Ogre, Grim Wanderer and two views of
+  Pestilent Syphoner verified both languages. With English withheld,
+  all five identified German even under the baseline. English led by at
+  most 0.021 on the symbol. Two matches must stay ambiguous. Test the
+  printed language code separately before accepting a language from
+  an incomplete gallery.
+
+For the next margin test, photograph several editions per name with the
+same art and different symbols and collector lines. Count cases with one
+verified answer and measurable rivals. Check the results again with the
+true printing withheld. Keep repeated views grouped by physical card.
+
+### Replay a local panel
+
+The photos come from [NickThys] and [rootkow]. Use the 13 `test/picture*`
+JPEGs from the first repository and `img1` through `img29` from the
+second under `object-detection/images-and-labels`. Exclude duplicate
+`img4` and group photos 14–18. The pinned revisions in that order are
+`845cf81305b34a327996741a0c4b148f534f4a74` and
+`50a297af8c365755f0a8564ba8f590f423b59d6b`.
+
+[NickThys]: https://github.com/NickThys/MTG_Card_Scanner
+[rootkow]: https://github.com/rootkow/mtg-card-scanner
+
+The 23 phone JPEGs failed the decoded image dimension check after EXIF
+rotation. We saved upright PNGs with Jimp at full resolution before
+scoring. The results measure prepared images. The CLI still rejects
+those original JPEGs.
+
+The English labels below follow filename order for the first source and
+numeric order for the second. Each entry gives the set and collector
+number. The phone photos skip the exclusions above.
+
+```text
+picture 01–07   AFR/312 AFR/175 AFR/219 AFR/40 AFR/55 AFR/90 AFR/219
+picture 08–13   AFR/349 AFR/103 AFR/146 AFR/6 AFR/107 AFR/260
+img 1–3         ONE/16 ULG/66 ULG/67
+img 5–9         ONE/103 ONE/216 ONE/234 MAT/59 MAT/59
+img 10–13       DST/163 DST/163 DST/163 CMM/310
+img 19–24       CLB/29 CLB/124 ONE/294 TSR/26 ONE/97 DST/163
+img 25–29       ONE/16 MAT/59 ONE/103 ONE/234 ONE/216
+```
+
+Use a local version 1 `known-prints.json` with Scryfall normal images.
+Include supported paper printings for each name. Label each photograph
+from the card before scoring. In `captures.json`, set `version` to 1 and
+supply a `captures` array with `file` under `photos/`, its hex `sha256`,
+`name`, uppercase `set`, string `collectorNumber` and `language` (default
+`en`). Set the top-level `cropped` flag only for upright, rectified
+inputs. The manual panel also records source hashes and clockwise
+corners starting at the top left. Keep all images and reports local.
+
+```sh
+panel=/path/to/mtg-camera-margin-v1
+mkdir -p artifacts/regression
+node scripts/diagnose-camera-margin.mjs "$panel" \
+  > artifacts/regression/camera-margin.json
+node scripts/diagnose-camera-margin.mjs "$panel/manual" \
+  > artifacts/regression/camera-corners.json
+node scripts/diagnose-camera-margin.mjs "$panel/mixed" \
+  > artifacts/regression/camera-mixed.json
+```
