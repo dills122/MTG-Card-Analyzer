@@ -1,5 +1,6 @@
-The card-camera, card-sleeve, card-glare, card-lighting, printing-detail and
-reprint-mark modules are adapted from dills122/image-fingerprint, benchmarks/crop-local,
+The card-camera, card-sleeve, card-lines, card-glare, card-lighting,
+printing-detail and reprint-mark modules are adapted from
+dills122/image-fingerprint, benchmarks/crop-local,
 commit 2d97355bfc24e24abb9737281f27781aaec0b95d.
 
 MIT License

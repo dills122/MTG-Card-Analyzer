@@ -232,6 +232,32 @@ same art and different symbols and collector lines. Count cases with one
 verified answer and measurable rivals. Check the results again with the
 true printing withheld. Keep repeated views grouped by physical card.
 
+### Dark borders on patterned surfaces
+
+A dark pattern can join a card to the background. After silhouette and
+sleeve detection fail, the scanner looks for four lines with a dark band
+inside and contrast outside. It checks the edges at full resolution before
+rectifying the card. This fallback needs room around the card and skips
+outlines covering more than half the photo.
+
+We tuned the fallback on the same 23 phone JPEGs described below. It found
+13 of the 14 missed boundaries. Six yielded the right printing, five still
+failed alignment and two triggered glare warnings. The clipped Training
+Grounds photo (img26) still needs a retake. The scanner identified 10 of
+23 phone photos, up from four. These are development results.
+
+The scanner also identified Veteran Dungeoneer from the other source.
+That brought the English gallery from 12 to 19 correct answers in 36
+photos. All 13 photos rejected at alignment also failed that check
+with hand-marked corners. With the correct printing removed, none of
+the 22 scored photos with alternatives yielded a wrong answer.
+
+In the mixed gallery, 13 of 30 were correct and six were ambiguous.
+Neither complete gallery gave a wrong answer. With English withheld,
+six of 26 scored photos matched German, up from five of 16. The
+additional case was Lae'zel, Vlaakith's Champion (img19). The margin
+rule still had no eligible comparisons in either panel.
+
 ### Replay a local panel
 
 The photos come from [NickThys] and [rootkow]. Use the 13 `test/picture*`
