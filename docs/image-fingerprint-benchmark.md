@@ -309,3 +309,86 @@ node scripts/diagnose-camera-margin.mjs "$panel/manual" \
 node scripts/diagnose-camera-margin.mjs "$panel/mixed" \
   > artifacts/regression/camera-mixed.json
 ```
+
+## Why 13 expected printings failed alignment
+
+On the English panel after PR #274, `alignment` covers three checks.
+The 13 photos cover ten names, including four views of Blinkmoth Nexus.
+
+- **Eight failed color.** Local geometry and content passed. Color
+  agreement ranged from 0.165 to 0.589 against a 0.60 minimum. All eight
+  passed the downstream stroke check when measured separately. That
+  check alone cannot establish a printing or resolve a reprint mark.
+- **Four failed content.** Blinkmoth Nexus (img10, 11, 24) and Deadly
+  Dispute (img20) scored 0.530–0.634 against a 0.65 minimum. Hand-marked
+  corners moved Deadly Dispute to a color rejection. Its year region
+  still disagreed, even though its symbol and collector line matched.
+- **One failed geometry.** Blinkmoth Nexus (img12) had six inliers but
+  too little spatial coverage. No model spanned four zones in both images.
+  Hand-marked corners got it past geometry and it then failed content.
+
+To check for sleeve interference we moved the top edge of the four
+488 × 680 Blinkmoth Nexus crops in by 20 pixels and the other edges by
+10 pixels. We mapped those corners back to the originals before sampling.
+Only img12 recovered. Content scores fell on the other three.
+
+### Lighting experiments
+
+The replay runs each choice against the whole gallery, then with the true
+printing removed and with each wrong reference alone. `raw` omits lighting
+correction. `rawColor` substitutes only the pre-correction color sketch,
+keeping the corrected geometry, content, strokes and mark. The exploratory
+`rawColorAtLimit` chooses that substitution for the entire photo only if a
+white-balance gain reaches 1.08 or its reciprocal. It uses the existing
+gain limits and never selects a view based on the winning score.
+
+Each cell gives correct answers, wrong answers and wrong answers with
+the true printing withheld. The mixed and manual panels reuse photos.
+
+| Panel          |   Baseline |        Raw |  Raw color |   At limit |
+| -------------- | ---------: | ---------: | ---------: | ---------: |
+| English (36)   | 19 / 0 / 0 | 18 / 0 / 1 | 19 / 0 / 1 | 23 / 0 / 0 |
+| Manual (23)    |  6 / 0 / 0 |  9 / 0 / 0 | 10 / 0 / 0 | 10 / 0 / 0 |
+| Mixed (30)     | 13 / 0 / 6 | 16 / 2 / 2 | 17 / 2 / 2 | 16 / 0 / 5 |
+| Sol Ring (307) | 46 / 0 / 0 | 43 / 0 / 0 | 41 / 0 / 0 | 46 / 0 / 0 |
+| Tint test (9)  |  6 / 0 / 0 |  3 / 0 / 0 |  3 / 0 / 0 |  4 / 0 / 0 |
+
+Always using the original colors lost four English answers and gained
+four. It let the Lae'zel promo through when the original was missing
+and selected German for both photos of Pestilent Syphoner in the full
+mixed gallery. The conditional choice kept all 19 English answers and
+recovered Clattering Skeletons, Sick and Tired, Sleeper's Guile and
+Training Grounds. The same four improved with hand-marked corners.
+
+Keep the current scanner policy. We chose the conditional rule after
+inspecting these photos. It triggered on nine English photos and none
+of the 302 usable Sol Ring frames. Five wrong answers remain with English
+withheld in the mixed gallery. A controlled tint test exposed two losses
+when a real color cast needed correction. Next, test whether neutral
+border samples can distinguish a lighting cast from the card's own color.
+
+### Replay alignment
+
+Use the local panels described above. The report separates actual
+decisions from `detailProbe` scores on rejected transforms. A null
+measurement means that the check did not run.
+
+For the tint test, resize the E02 Unsummon scan to 488 pixels wide.
+Use nine values of d from −0.16 to +0.16 in steps of 0.04. Multiply
+the RGB bytes by (0.72 + d, 0.72, 0.72 − d), round and save as PNG.
+Replay as cropped inputs against the two example printings. The
+conditional rule lost d = −0.12 and −0.08.
+
+```sh
+panel=/path/to/mtg-camera-margin-v1
+mkdir -p artifacts/regression
+node scripts/diagnose-camera-alignment.mjs "$panel" \
+  > artifacts/regression/alignment-english.json
+for variant in manual mixed
+do
+  node scripts/diagnose-camera-alignment.mjs "$panel/$variant" \
+    > "artifacts/regression/alignment-$variant.json"
+done
+node scripts/diagnose-camera-alignment.mjs --sol-ring /path/to/mtg-camera-v1 \
+  > artifacts/regression/alignment-sol-ring.json
+```
