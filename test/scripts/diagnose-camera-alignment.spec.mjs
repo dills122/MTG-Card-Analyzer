@@ -57,7 +57,12 @@ describe("Camera alignment replay", () => {
             evidence: { reason: "item-color-disagrees" }
         };
         const row = { expected, alternatives: 1, raw: miss };
-        const capped = { applied: true, balance: [1, 1, lightingPolicy.maximumBalance] };
+        const capped = {
+            applied: true,
+            balance: [1, 1, 1],
+            balanceSource: "border",
+            highlightBalance: [1, 1, lightingPolicy.maximumBalance]
+        };
         const within = { applied: true, balance: [1, 1.01, 1] };
         const summary = describeAlignment([
             { ...row, file: "a", correction: capped, baseline: miss, rawColor: correct },
@@ -69,6 +74,7 @@ describe("Camera alignment replay", () => {
             scored: 2,
             corrected: 2,
             atBalanceLimit: 1,
+            borderBalanced: 1,
             negativePairs: 2
         });
         assert.deepEqual(summary.results.rawColorAtLimit, {

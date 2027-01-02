@@ -72,6 +72,10 @@ reprints together. Use relative paths inside the gallery directory. Remote image
 traversal are rejected. The gallery is capped at 1 MiB and 64 enabled printings per name.
 Set `enabled` to `false` to omit an entry. A broken reference for the selected name fails the run.
 
+The scanner estimates white balance once per photo. If bright artwork
+makes that estimate unreliable, it checks the dark border for a neutral
+reference. Keep the border visible on all four sides, even in a crop.
+
 The scanner checks alignment with the public Crop-Local preview, then
 compares strokes in the set symbol, collector line and year. It smooths
 both images only for this detail check.
