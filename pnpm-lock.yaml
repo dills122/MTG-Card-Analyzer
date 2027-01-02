@@ -25,6 +25,9 @@ importers:
       commander:
         specifier: ^15.1.0
         version: 15.1.0
+      exif-parser:
+        specifier: 0.1.12
+        version: 0.1.12
       fuzzyset.js:
         specifier: 1.0.7
         version: 1.0.7

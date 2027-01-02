@@ -116,6 +116,10 @@ Scan inputs are limited to JPEG, PNG, GIF, and BMP files. Local files may be at 
 before image decoding, so renaming an unsupported file to a supported extension does not bypass
 the check.
 
+For `scan` and `scan-known`, you can use the original JPEG from your phone.
+The decoder applies EXIF orientation before looking for the card. If the
+file has no orientation tag, save it with the card upright.
+
 ### Scan options
 
 | Option                          | Effect                                                                                    |
