@@ -40,7 +40,9 @@ export async function readReference(file) {
     return wholeCard(await decode(file));
 }
 
-export async function prepareCapture(file, cropped) {
+// Separate rectification from lighting so offline replays can keep the crop
+// and the glare check identical across lighting experiments.
+export async function rectifyCapture(file, cropped) {
     const image = await decode(file);
     let raw;
     if (cropped) {
@@ -53,5 +55,11 @@ export async function prepareCapture(file, cropped) {
     }
     const glare = detectGlare(raw);
     if (glare.regions.length) return { reason: "possible-glare" };
-    return { pixels: normalizeCardLighting(raw).pixels };
+    return { pixels: raw };
+}
+
+export async function prepareCapture(file, cropped) {
+    const capture = await rectifyCapture(file, cropped);
+    if (capture.reason) return capture;
+    return { pixels: normalizeCardLighting(capture.pixels).pixels };
 }

@@ -29,7 +29,7 @@ export function describePanel(frames) {
     };
 }
 
-async function evaluate(root, row, seen, cropped) {
+async function evaluate(root, row, seen, cropped, analyze) {
     const { name, file, set, collectorNumber, language = "en" } = row;
     if (typeof file !== "string" || !/^photos\/[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png)$/i.test(file))
         throw new Error("Expected a local image in photos/.");
@@ -55,11 +55,11 @@ async function evaluate(root, row, seen, cropped) {
         if ((await digest(p.file)) === key) throw new Error("Capture reused as a reference.");
         refs.push(prepareView(await readReference(p.file)));
     }
-    const result = await replay(file, input, prints, refs, index, cropped);
+    const result = await analyze(file, input, prints, refs, index, cropped);
     return { name: prints[index].printing.name, ...result };
 }
 
-export async function runPanel(directory) {
+export async function mapPanel(directory, analyze) {
     if (!directory) throw new Error("Supply the local camera panel directory.");
     const root = await realpath(directory);
     const manifest = readJsonFile(await localImagePath(path.join(root, "captures.json"), root));
@@ -74,7 +74,13 @@ export async function runPanel(directory) {
     if (typeof cropped !== "boolean") throw new Error("Expected a boolean cropped flag.");
     const seen = new Set(),
         frames = [];
-    for (const row of manifest.captures) frames.push(await evaluate(root, row, seen, cropped));
+    for (const row of manifest.captures)
+        frames.push(await evaluate(root, row, seen, cropped, analyze));
+    return { cropped, frames };
+}
+
+export async function runPanel(directory) {
+    const { cropped, frames } = await mapPanel(directory, replay);
     return { cropped, summary: describePanel(frames), frames };
 }
 

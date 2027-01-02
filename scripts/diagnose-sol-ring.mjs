@@ -16,7 +16,7 @@ const uncertain = (candidate) => candidate.status === "insufficient-evidence";
 const matched = (candidate) => candidate.status === "match";
 const details = ["symbol", "collector"];
 const gaps = [0.05, 0.1, 0.15];
-const label = (p) => [p.set, p.collectorNumber, p.language].join("/");
+export const label = (p) => [p.set, p.collectorNumber, p.language].join("/");
 
 // Diagnostic only. Require the same verified winner to lead EVERY unresolved
 // rival on BOTH identifying regions. Copyright agreement cannot break a tie.
@@ -81,6 +81,10 @@ export async function replay(file, pathToFrame, prints, refs, index, cropped = f
     const capture = await prepareCapture(pathToFrame, cropped);
     if (capture.reason) return { file, expected, retake: capture.reason };
     const query = prepareQuery(capture.pixels);
+    return { file, expected, ...replayQuery(query, prints, refs, index) };
+}
+
+export function replayQuery(query, prints, refs, index) {
     const compare = (i, mark) => comparePrint(refs[i], query, prints[i], mark);
     const candidates = prints.map((row, i) => compare(i, expectedMark(row, prints)));
     const alternatives = prints.map((_, i) => i).filter((i) => i !== index);
@@ -92,8 +96,6 @@ export async function replay(file, pathToFrame, prints, refs, index, cropped = f
         return matched(only) ? [only.printing] : [];
     });
     return {
-        file,
-        expected,
         mark: query.mark,
         status: decidePrinting(candidates).status,
         full: outcomes(candidates, query.mark),
@@ -151,7 +153,7 @@ export function summarize(frames) {
     };
 }
 
-async function main(root) {
+export async function mapSolRing(root, analyze) {
     if (!root) throw new Error("Expected a local mtg-camera-v1 directory.");
     const prints = await readPrintGallery(path.join(root, "known-prints.json"), "Sol Ring");
     const ids = new Map(prints.map((p, i) => [path.basename(p.file, ".jpg"), i]));
@@ -177,10 +179,12 @@ async function main(root) {
     for (const file of files.sort()) {
         const input = await localImagePath(path.join(dir, file), dir);
         const index = ids.get(file.split("_")[0]);
-        frames.push(await replay(file, input, prints, refs, index));
+        frames.push(await analyze(file, input, prints, refs, index, false));
     }
-    console.log(JSON.stringify({ summary: summarize(frames), frames }, null, 2));
+    return frames;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-    await main(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    const frames = await mapSolRing(process.argv[2], replay);
+    console.log(JSON.stringify({ summary: summarize(frames), frames }, null, 2));
+}
