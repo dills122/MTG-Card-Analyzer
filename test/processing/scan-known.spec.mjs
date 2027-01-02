@@ -114,6 +114,18 @@ describe("Known-card scanner", function () {
         assert.equal(report.printing.set, "E02");
     });
 
+    it("identifies a tilted card on a striped playmat", async () => {
+        const file = join(dir, "playmat.png");
+        const photo = new Jimp({ width: 868, height: 730, color: 0xdcb589ff });
+        const stripe = new Jimp({ width: photo.width, height: 10, color: 0x431328ff });
+        for (let y = 12; y < photo.height; y += 32) photo.composite(stripe, 0, y);
+        const card = (await Jimp.read(originals[0][0])).resize({ w: 340 }).rotate(22);
+        await photo.composite(card, 187, 81).write(file);
+        const report = await scanKnown(file, { name, gallery });
+        assert.equal(report.status, "identified");
+        assert.include(report.printing, { name, set: "E02", collectorNumber: "13" });
+    });
+
     it("requests a retake for a missing outline and never picks the closest wrong card", async () => {
         const file = join(dir, "blank.png");
         await new Jimp({ width: 488, height: 680, color: 0xeeeeeeff }).write(file);

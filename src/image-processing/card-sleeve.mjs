@@ -1,4 +1,6 @@
 // Adapted from image-fingerprint (MIT). See src/image-processing/NOTICE.
+import { detectBorder } from "./card-border.mjs";
+import { fitLines, outlines, sleeve } from "./card-lines.mjs";
 import { detectCard } from "./card-camera.mjs";
 
 // Sample along the inward normal. The sleeve must be more colorful than
@@ -26,48 +28,6 @@ const rimHue = (data, i, stride) => {
     return color - excess(inside) >= 9 && color - excess(far) >= 10 ? hue : 0;
 };
 
-// Vote for lines s = m*t + b in preview coordinates, then refit nearby
-// points by least squares. Restrict the search to nearly upright cards.
-const fitLines = (points, length, span) => {
-    if (points.length < length * 0.1) return [];
-    const peaks = [];
-    const bins = new Uint16Array(span + length);
-    const shift = Math.floor(length / 2);
-    for (let k = -20; k <= 20; k++) {
-        const m = k / 100;
-        bins.fill(0);
-        for (const p of points) bins[shift + Math.round(p.s - m * p.t)]++;
-        for (let i = 1; i < bins.length - 1; i++) {
-            const votes = bins[i - 1] + bins[i] + bins[i + 1];
-            if (votes > length * 0.1 && bins[i] >= bins[i - 1] && bins[i] > bins[i + 1]) {
-                peaks.push({ m, b: i - shift, votes });
-            }
-        }
-    }
-    const lines = [];
-    for (const { m, b } of peaks.sort((a, b) => b.votes - a.votes)) {
-        // Suppress repeated peaks at the same midline before testing quads.
-        if (lines.some((l) => Math.abs(l.b - b + ((l.m - m) * length) / 2) < 18)) continue;
-        let n = 0,
-            x = 0,
-            y = 0,
-            xx = 0,
-            xy = 0;
-        for (const { t, s } of points) {
-            if (Math.abs(m * t + b - s) > 1.75) continue;
-            n++;
-            x += t;
-            y += s;
-            xx += t * t;
-            xy += t * s;
-        }
-        const slope = (n * xy - x * y) / (n * xx - x * x);
-        if (Math.abs(slope) <= 0.22) lines.push({ m: slope, b: (y - slope * x) / n });
-        if (lines.length === 6) break;
-    }
-    return lines;
-};
-
 const sides = ({ data, width, height }, step, vertical, sign) => {
     const length = Math.floor((vertical ? height : width) / step);
     const span = Math.floor((vertical ? width : height) / step);
@@ -81,12 +41,7 @@ const sides = ({ data, width, height }, step, vertical, sign) => {
             if (hue) groups[hue - 1].push({ t: t + 0.5, s: s + 0.5 });
         }
     }
-    return groups.map((points) => fitLines(points, length, span));
-};
-
-const corner = (v, h, step) => {
-    const x = (v.b + v.m * h.b) / (1 - v.m * h.m);
-    return { x: x * step, y: (h.b + h.m * x) * step };
+    return groups.map((points) => fitLines(points, length, span, sleeve));
 };
 
 const support = ({ data, width, height }, q, step, hue) => {
@@ -146,24 +101,12 @@ export const detectCapture = (image) => {
         bottom = sides(image, step, false, -1);
     const candidates = [];
     for (let i = 0; i < left.length; i++) {
-        for (const l of left[i])
-            for (const r of right[i]) {
-                if (Math.abs(l.m - r.m) > 0.1) continue;
-                for (const t of top[i])
-                    for (const b of bottom[i]) {
-                        if (Math.abs(t.m - b.m) > 0.1) continue;
-                        const q = [
-                            corner(l, t, step),
-                            corner(r, t, step),
-                            corner(r, b, step),
-                            corner(l, b, step)
-                        ];
-                        const score = support(image, q, step, i + 1);
-                        if (score) candidates.push({ corners: q, score });
-                    }
-            }
+        for (const q of outlines(left[i], right[i], top[i], bottom[i], step, sleeve)) {
+            const score = support(image, q, step, i + 1);
+            if (score) candidates.push({ corners: q, score });
+        }
     }
-    if (!candidates.length) return initial;
+    if (!candidates.length) return initial.clipped ? initial : (detectBorder(image) ?? initial);
     // Nearby line fits can describe the same rim. Never choose between
     // spatially distinct outlines by comparing their scores.
     const { corners } = candidates.sort((a, b) => b.score - a.score)[0];

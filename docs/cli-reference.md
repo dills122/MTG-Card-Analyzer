@@ -29,11 +29,15 @@ mtg-card-analyzer scan-known ./scan.png --name "Unsummon" --gallery ./gallery.js
 ```
 
 This experimental command runs offline. It bypasses OCR, name seeding, Scryfall, caches,
-operations logs and collection writes. It uses the same image limits as `scan`. Photograph
-one upright, dark-bordered card against a light surface, showing all four corners. Colored
-sleeve detection is a fallback. For a scan already cropped to the complete card, pass
-`--cropped`. Reference images must also show the complete upright card edge to edge.
-Use crops of at least 180 × 250 pixels, close to the usual 488 × 680 aspect ratio.
+operations logs and collection writes. It uses the same image limits as `scan`.
+
+Photograph one upright, dark-bordered card with all four corners visible.
+A plain light surface works best. If the card blends into a patterned mat,
+the scanner looks for a colored sleeve and then for four dark border lines.
+Leave space around the card so the scanner can check both sides of each edge.
+For a scan already cropped to the complete card, pass `--cropped`. Reference
+images must also show the complete upright card edge to edge. Use crops of
+at least 180 × 250 pixels, close to the usual 488 × 680 aspect ratio.
 
 Create a UTF-8 gallery alongside your local reference images. This example compares
 two printings that share an illustration.

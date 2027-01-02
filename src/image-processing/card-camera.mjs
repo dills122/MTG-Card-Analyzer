@@ -2,7 +2,7 @@
 // One upright, dark-bordered card on a lighter surface. All coordinates are
 // in the original oriented image, with the first pixel centered at (0.5, 0.5).
 const turn = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+export const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 const convex = (points) =>
     points.length === 4 &&
     points.every((a, i) => turn(a, points[(i + 1) % 4], points[(i + 2) % 4]) > 1);
@@ -43,14 +43,14 @@ const quadrilateral = (points) => {
     return q.slice(start).concat(q.slice(0, start));
 };
 
-const plausible = (q, width, height) => {
+export const plausible = (q, width, height, maximumArea = 0.92) => {
     if (!q || !convex(q)) return false;
     const sides = q.map((p, i) => distance(p, q[(i + 1) % 4]));
     const ratio = (sides[0] + sides[2]) / (sides[1] + sides[3]);
     if (ratio < 0.47 || ratio > 1.05 || Math.min(...sides) < 0.32 * Math.max(...sides))
         return false;
     const area = (turn(q[0], q[1], q[2]) + turn(q[2], q[3], q[0])) / 2;
-    return area >= width * height * 0.06 && area <= width * height * 0.92;
+    return area >= width * height * 0.06 && area <= width * height * maximumArea;
 };
 
 const gray = (data, offset) =>
@@ -121,11 +121,11 @@ function* silhouettes(image) {
 
 // Scan perpendicular to each side for the exterior light-to-dark step.
 // Refit after discarding outlying samples from shadows and printed artwork.
-const fitSide = ({ width, height, data }, a, b) => {
+const fitSide = ({ width, height, data }, a, b, searchRadius) => {
     const length = distance(a, b);
     const ux = (b.x - a.x) / length;
     const uy = (b.y - a.y) / length;
-    const radius = Math.max(6, Math.round(length * 0.1));
+    const radius = searchRadius ?? Math.max(6, Math.round(length * 0.1));
     const points = [];
     for (let i = 0; i < 64; i += 1) {
         const t = (i + 8.5) / 80;
@@ -201,21 +201,30 @@ const intersection = ([a, b], [c, d]) => {
     return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 };
 
+export function refineCorners(image, q, searchRadius) {
+    const lines = q.map((p, i) => fitSide(image, p, q[(i + 1) % 4], searchRadius));
+    if (lines.includes(null)) return null;
+    return lines.map((line, i) => intersection(lines.at(i - 1), line));
+}
+
 export const detectCard = (image) => {
     const { width, height } = image;
     const abstain = (reason) => ({ status: "insufficient-evidence", reason });
     let corners;
+    const missing = abstain("no-complete-boundary");
     for (const q of silhouettes(image)) {
-        const lines = q.map((p, i) => fitSide(image, p, q[(i + 1) % 4]));
-        if (lines.includes(null)) continue;
-        const refined = lines.map((line, i) => intersection(lines.at(i - 1), line));
+        const refined = refineCorners(image, q);
         if (!plausible(refined, width, height)) continue;
-        if (refined.some((p) => p.x < 1 || p.y < 1 || p.x > width - 1 || p.y > height - 1))
+        if (refined.some((p) => p.x < 1 || p.y < 1 || p.x > width - 1 || p.y > height - 1)) {
+            // A line fit that extends off camera is evidence against using
+            // an interior rectangle as the card border.
+            missing.clipped = true;
             continue;
+        }
         if (corners) return abstain("multiple-cards");
         corners = refined;
     }
-    return corners ? { status: "detected", corners } : abstain("no-complete-boundary");
+    return corners ? { status: "detected", corners } : missing;
 };
 
 // Map the unit square back into the camera frame. The projective denominator
