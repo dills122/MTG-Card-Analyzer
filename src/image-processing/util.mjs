@@ -1,4 +1,5 @@
 import { open } from "node:fs/promises";
+import ExifParser from "exif-parser";
 import { Jimp, JimpMime } from "jimp";
 
 const limits = Object.freeze({
@@ -258,6 +259,18 @@ async function readImageInput(source, options = {}) {
     return { buffer, dimensions };
 }
 
+// Jimp applies EXIF before returning the bitmap and resets Orientation to 1.
+// Only consult the original metadata when the decoded axes are transposed.
+function jpegSwapsAxes(buffer) {
+    try {
+        const { tags } = ExifParser.create(buffer).parse();
+        return [5, 6, 7, 8].includes(tags.Orientation);
+    } catch {
+        // Unreadable metadata cannot explain a dimension mismatch.
+        return false;
+    }
+}
+
 async function decodeImageInput({ buffer, dimensions }) {
     const decodeOptions =
         dimensions.format === "jpeg"
@@ -269,10 +282,16 @@ async function decodeImageInput({ buffer, dimensions }) {
               }
             : undefined;
     const image = await Jimp.fromBuffer(buffer, decodeOptions);
-    if (image.bitmap.width !== dimensions.width || image.bitmap.height !== dimensions.height) {
-        throw invalidImage("decoded dimensions do not match the validated header");
-    }
-    return image;
+    const { width, height } = image.bitmap;
+    if (width === dimensions.width && height === dimensions.height) return image;
+    if (
+        dimensions.format === "jpeg" &&
+        width === dimensions.height &&
+        height === dimensions.width &&
+        jpegSwapsAxes(buffer)
+    )
+        return image;
+    throw invalidImage("decoded dimensions do not match the validated header");
 }
 
 async function readImage(source, options = {}) {

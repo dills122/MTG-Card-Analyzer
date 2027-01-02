@@ -244,10 +244,11 @@ second under `object-detection/images-and-labels`. Exclude duplicate
 [NickThys]: https://github.com/NickThys/MTG_Card_Scanner
 [rootkow]: https://github.com/rootkow/mtg-card-scanner
 
-The 23 phone JPEGs failed the decoded image dimension check after EXIF
-rotation. We saved upright PNGs with Jimp at full resolution before
-scoring. The results measure prepared images. The CLI still rejects
-those original JPEGs.
+The original run used full-resolution upright PNGs because the decoder
+rejected all 23 phone JPEGs after EXIF rotation. We replayed the original
+JPEGs after the orientation fix. All 23 produced identical upright pixels,
+candidate scores and decisions. Four were identified, 14 lacked a complete
+boundary and five failed alignment. Use the original JPEGs for new runs.
 
 The English labels below follow filename order for the first source and
 numeric order for the second. Each entry gives the set and collector
