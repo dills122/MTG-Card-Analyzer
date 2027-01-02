@@ -360,12 +360,11 @@ mixed gallery. The conditional choice kept all 19 English answers and
 recovered Clattering Skeletons, Sick and Tired, Sleeper's Guile and
 Training Grounds. The same four improved with hand-marked corners.
 
-Keep the current scanner policy. We chose the conditional rule after
+We kept the raw-color rule experimental because we selected it after
 inspecting these photos. It triggered on nine English photos and none
 of the 302 usable Sol Ring frames. Five wrong answers remain with English
 withheld in the mixed gallery. A controlled tint test exposed two losses
-when a real color cast needed correction. Next, test whether neutral
-border samples can distinguish a lighting cast from the card's own color.
+when the simulated color cast needed correction.
 
 ### Replay alignment
 
@@ -392,3 +391,56 @@ done
 node scripts/diagnose-camera-alignment.mjs --sol-ring /path/to/mtg-camera-v1 \
   > artifacts/regression/alignment-sol-ring.json
 ```
+
+### Neutral border white balance
+
+If a highlight gain hits its limit, the scanner checks whether the
+adjusted highlights look neutral. It needs at least 16 bright samples
+to reconsider the correction. If fewer than a quarter look neutral,
+it estimates gains from the dark frame. A side needs at least 61 usable
+samples out of 120. At least three sides must agree, and the gains must
+stay inside the original limits. The scanner makes one choice per photo
+before comparing any references.
+
+The alignment report records `correction.highlightBalance` before the
+fallback and `correction.balance` after it. `summary.borderBalanced`
+counts photos using the border. The earlier lighting table describes the
+scanner at PR #275. Rerun the same commands for the current baseline.
+
+| Panel          | Used border | Correct before | Correct after |
+| -------------- | ----------: | -------------: | ------------: |
+| English (36)   |           5 |             19 |            22 |
+| Manual (23)    |           4 |              6 |             9 |
+| Mixed (30)     |           3 |             13 |            14 |
+| Sol Ring (307) |           0 |             46 |            46 |
+| Tint test (9)  |           0 |              6 |             6 |
+
+The scanner recovered _Clattering Skeletons_, _Sick and Tired_ and
+_Sleeper's Guile_. It kept every previously correct answer. The complete
+galleries produced no wrong answers. The same six mixed-gallery photos
+still matched German with English withheld.
+
+We also tested the 32 scored English photos under nine simulated color
+casts after rectification. We used the tint test above with a base of
+0.84 in place of 0.72. An early version gained five answers but lost
+eight. The final checks changed the correction for 18 of the 288 inputs.
+Four gained a correct answer and none lost one. These are development
+results on reused photos. Test new cards under different lighting before
+relaxing the fallback criteria.
+
+### Scanner handoff
+
+Work paused after neutral-border white balance. On the 36 English photos,
+the scanner identified 22 correctly and requested four retakes (two for
+glare and two for missing boundaries). Ten failed alignment. Five failed
+color agreement, four failed content agreement and one failed geometry.
+
+When resuming, [replay the panels](#replay-alignment) and start with
+Blinkmoth Nexus (img10, img11, img12 and img24). These four account for
+three content failures and the geometry failure. A fixed sleeve inset
+helped only img12. Compare the inner card edges with the sleeve edges
+using paired sleeved and unsleeved photos under varied lighting.
+
+Keep the missing-language check in the replay. With English withheld,
+six photos still matched German printings. The original photos and
+generated reports stay local.

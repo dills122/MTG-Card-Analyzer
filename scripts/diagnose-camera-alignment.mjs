@@ -84,7 +84,9 @@ async function analyze(file, input, prints, refs, index, cropped) {
 // Choose once per photo, independently of the labels and gallery scores.
 function atBalanceLimit({ correction }) {
     const limit = lightingPolicy.maximumBalance;
-    return correction.applied && correction.balance.some((v) => v >= limit || v <= 1 / limit);
+    // Keep the experimental trigger tied to the original highlight estimate.
+    const gains = correction.highlightBalance ?? correction.balance;
+    return correction.applied && gains.some((v) => v >= limit || v <= 1 / limit);
 }
 
 export function describeAlignment(frames) {
@@ -116,6 +118,7 @@ export function describeAlignment(frames) {
         withAlternatives: scored.filter((f) => f.alternatives > 0).length,
         negativePairs: scored.reduce((n, f) => n + f.alternatives, 0),
         atBalanceLimit: scored.filter(atBalanceLimit).length,
+        borderBalanced: scored.filter((f) => f.correction.balanceSource === "border").length,
         corrected: scored.filter((f) => f.correction.applied).length,
         alignmentFailures: Object.fromEntries(
             Object.entries(groups).map(([reason, rows]) => [reason, rows.map((f) => f.file)])
